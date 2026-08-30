@@ -58,14 +58,14 @@ struct BinaryFieldSpec: Codable, Hashable, Identifiable {
 /// launch monitor: line-oriented text, JSON, or a packed binary struct.
 struct FrameDecoderSpec: Codable, Hashable {
     enum Mode: String, Codable, CaseIterable, Identifiable {
-        case none   = "Not configured"
+        case unconfigured = "Not configured"
         case json   = "JSON"
         case text   = "Text key=value"
         case binary = "Binary fields"
         var id: String { rawValue }
     }
 
-    var mode: Mode = .none
+    var mode: Mode = .unconfigured
 
     /// Only decode frames starting with these bytes (hex). Blank accepts all.
     /// Most devices multiplex several message types on one characteristic, so

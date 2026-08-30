@@ -48,7 +48,7 @@ struct DecoderSetupView: View {
             switch profiles.bleProfile.decoder.mode {
             case .json, .text: keyMapSection
             case .binary:      binaryFieldSection
-            case .none:        unconfiguredSection
+            case .unconfigured: unconfiguredSection
             }
 
             Section {

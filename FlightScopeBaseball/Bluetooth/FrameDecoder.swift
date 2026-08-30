@@ -13,7 +13,7 @@ struct FrameDecoder {
 
         let reading: LaunchMonitorReading?
         switch spec.mode {
-        case .none:   reading = nil
+        case .unconfigured: reading = nil
         case .json:   reading = decodeJSON(data)
         case .text:   reading = decodeText(data)
         case .binary: reading = decodeBinary(data)

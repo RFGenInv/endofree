@@ -32,6 +32,24 @@ struct LaunchMonitorReading: Codable, Hashable {
 
     static let empty = LaunchMonitorReading()
 
+    init() {}
+
+    /// Hand-written so that every field is optional on the way in. Synthesized
+    /// `Codable` treats a non-optional property as required even when it has a
+    /// default, which would make a capture written by an older build
+    /// undecodable the moment a field is added.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        ballSpeedMPH = try container.decodeIfPresent(Double.self, forKey: .ballSpeedMPH)
+        verticalLaunchDeg = try container.decodeIfPresent(Double.self, forKey: .verticalLaunchDeg)
+        horizontalLaunchDeg = try container.decodeIfPresent(Double.self, forKey: .horizontalLaunchDeg)
+        spinRateRPM = try container.decodeIfPresent(Double.self, forKey: .spinRateRPM)
+        spinAxisDeg = try container.decodeIfPresent(Double.self, forKey: .spinAxisDeg)
+        clubSpeedMPH = try container.decodeIfPresent(Double.self, forKey: .clubSpeedMPH)
+        deviceCarryYards = try container.decodeIfPresent(Double.self, forKey: .deviceCarryYards)
+        extras = try container.decodeIfPresent([String: Double].self, forKey: .extras) ?? [:]
+    }
+
     /// A reading is worth promoting to a swing only if we at least know how
     /// fast the ball left. Everything else the physics model can default.
     var hasBallSpeed: Bool { (ballSpeedMPH ?? 0) > 1 }

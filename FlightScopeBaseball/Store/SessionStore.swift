@@ -149,10 +149,18 @@ final class SessionStore: ObservableObject {
     // MARK: - Disk
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
-        // A corrupt file must not brick the app; an empty list is recoverable,
-        // a crash loop is not.
-        sessions = (try? decoder.decode([Session].self, from: data)) ?? []
+        guard let data = try? Data(contentsOf: fileURL), !data.isEmpty else { return }
+        do {
+            sessions = try decoder.decode([Session].self, from: data)
+        } catch {
+            // A file we cannot parse must not brick the app — but starting
+            // empty would let the next save overwrite the user's whole history
+            // with nothing. Move it aside first so the data is recoverable.
+            let backup = fileURL.deletingLastPathComponent()
+                .appendingPathComponent("sessions-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: fileURL, to: backup)
+            sessions = []
+        }
         activeSessionID = sessions.first(where: \.isActive)?.id
     }
 

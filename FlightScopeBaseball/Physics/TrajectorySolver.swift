@@ -15,11 +15,22 @@ enum TrajectorySolver {
     struct Constants {
         /// Official ball: 5.125 oz, 9.125 in circumference.
         static let massKg = 0.145
-        static let radiusM = 0.03707
+        static let radiusM = 0.0369
         static var areaM2: Double { .pi * radiusM * radiusM }
         static let gravity = 9.80665
-        /// Baseline drag coefficient for a spinning ball at batted-ball speeds.
-        static let dragCoefficient = 0.346
+
+        // Drag is velocity-dependent. A baseball passes through its drag
+        // crisis in the middle of the batted-ball speed range, so a single
+        // coefficient cannot fit both a 80 mph flare and a 110 mph homer — a
+        // constant tuned to one over-flies the other by 40+ ft.
+        /// Post-crisis coefficient, approached at high speed.
+        static let dragLow = 0.30
+        /// Pre-crisis coefficient, approached at low speed.
+        static let dragHigh = 0.52
+        /// Centre of the transition, m/s.
+        static let dragTransitionSpeed = 34.8
+        /// How gradual the transition is, m/s.
+        static let dragTransitionWidth = 3.0
         /// Spin bleeds off slowly; over a 5 s flight this is a small effect,
         /// but it is cheap to include. Seconds.
         static let spinDecayTau = 30.0
@@ -88,20 +99,29 @@ enum TrajectorySolver {
         // ½ρA/m appears in both force terms; fold it once.
         let k = 0.5 * rho * Constants.areaM2 / Constants.massKg
 
+        /// Drag coefficient at a given speed: a smooth sigmoid through the
+        /// drag crisis, high at low speed and settling to `dragLow` fast.
+        func dragCoefficient(atSpeed speed: Double) -> Double {
+            let exponent = (speed - Constants.dragTransitionSpeed) / Constants.dragTransitionWidth
+            return Constants.dragLow
+                + (Constants.dragHigh - Constants.dragLow) / (1 + exp(exponent))
+        }
+
         func acceleration(_ v: V3, omega: V3) -> V3 {
             let speed = v.magnitude
             guard speed > 1e-6 else { return V3(x: 0, y: 0, z: -Constants.gravity) }
             let vHat = v.normalized
 
-            let drag = vHat * (-k * Constants.dragCoefficient * speed * speed)
+            let drag = vHat * (-k * dragCoefficient(atSpeed: speed) * speed * speed)
 
-            // Spin factor S = rω_perp/v drives the lift coefficient.
+            // Spin factor S = rω/v drives the lift coefficient.
             let omegaMag = omega.magnitude
             var magnus = V3()
             if omegaMag > 1e-6 {
                 let s = Constants.radiusM * omegaMag / speed
-                // Empirical fit (Nathan): rises steeply then saturates near 0.6.
-                let liftCoefficient = 1.5 * s / (0.583 + 2.333 * s)
+                // Nathan's piecewise fit: linear in S while the spin is weak,
+                // then a shallower slope once the wake is fully deflected.
+                let liftCoefficient = s > 0.1 ? 0.09 + 0.6 * s : 1.6 * s
                 let direction = omega.normalized.cross(vHat)
                 magnus = direction * (k * liftCoefficient * speed * speed)
             }
