@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// One place for the colours, so the field, the charts and the stat tiles agree.
 enum Theme {

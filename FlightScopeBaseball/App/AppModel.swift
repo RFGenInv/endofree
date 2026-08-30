@@ -1,6 +1,9 @@
 import Foundation
 import Combine
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Ties the three moving parts together: where readings come from (radio or
 /// simulator), who is hitting (`ProfileStore`), and where swings go
