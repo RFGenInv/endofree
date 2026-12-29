@@ -1,0 +1,34 @@
+name: Build
+on:
+  push:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core tests
+        run: swift test
+      - name: Build the app
+        run: |
+          set -o pipefail
+          xcodebuild build -project FlightScopeBaseball.xcodeproj -scheme FlightScopeBaseball \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning:|BUILD" | sort -u
+      - name: Screenshots
+        run: |
+          device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone 16 \([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/FlightScopeBaseball.app
+          mkdir shots
+          for tab in live spray sessions device setup; do
+            xcrun simctl launch --terminate-running-process "$device" com.example.FlightScopeBaseball -startTab $tab -demoSwings YES
+            sleep 6
+            xcrun simctl io "$device" screenshot "shots/$tab.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots

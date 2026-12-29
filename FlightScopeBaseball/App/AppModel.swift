@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Ties the three moving parts together: where readings come from (radio or
+/// Ties the three moving parts together: where readings come from (Mevo+ or
 /// simulator), who is hitting (`ProfileStore`), and where swings go
 /// (`SessionStore`).
 @MainActor
@@ -18,51 +18,41 @@ final class AppModel: ObservableObject {
     /// The most recent swing, held separately so the live screen can animate it
     /// without digging through the session.
     @Published private(set) var latestSwing: BaseballSwing?
-    /// Set when a frame decodes to something the physics can't use, so the
-    /// capture lab can say *why* nothing showed up.
-    @Published private(set) var lastDecodeFailure: String?
-
     private var cancellables = Set<AnyCancellable>()
 
     init() {
         let profiles = ProfileStore()
         self.profiles = profiles
-        self.connection = MevoConnection(profile: profiles.bleProfile)
+        self.connection = MevoConnection()
         self.store = SessionStore()
         self.simulator = SwingSimulator()
 
-        // Combine delivers on whatever thread the publisher fired from, but
-        // every field these touch is main-actor state, so hop explicitly
-        // rather than relying on the emitting side to already be on main.
+        // Both sources live on the main actor and send from it.
         connection.readings
             .sink { [weak self] reading in
-                Task { @MainActor in self?.handle(reading, source: .device) }
+                MainActor.assumeIsolated { self?.handle(reading, source: .device) }
             }
             .store(in: &cancellables)
 
         simulator.readings
             .sink { [weak self] reading in
-                Task { @MainActor in self?.handle(reading, source: .simulated) }
+                MainActor.assumeIsolated { self?.handle(reading, source: .simulated) }
             }
             .store(in: &cancellables)
 
-        // The BLE profile is edited in Settings but lives on the connection;
-        // keep them in step rather than making callers remember to sync.
-        profiles.$bleProfile
-            .sink { [weak self] profile in
-                Task { @MainActor in self?.connection.profile = profile }
-            }
-            .store(in: &cancellables)
+        #if DEBUG
+        // Fills the app with made-up swings for the automated screenshots.
+        if UserDefaults.standard.bool(forKey: "demoSwings") {
+            store.startSession(named: "Demo session")
+            for _ in 0..<24 { simulator.fireOnce() }
+        }
+        #endif
     }
 
     private func handle(_ reading: LaunchMonitorReading, source: BaseballSwing.SwingSource) {
         guard let swing = SwingBuilder.makeSwing(
             from: reading, profile: profiles.hitter, source: source
-        ) else {
-            lastDecodeFailure = "Frame decoded, but no usable ball speed was found."
-            return
-        }
-        lastDecodeFailure = nil
+        ) else { return }
         latestSwing = swing
         store.record(swing)
         Haptics.impact()
@@ -87,7 +77,7 @@ final class AppModel: ObservableObject {
         change(&profiles.hitter)
         store.recomputeAllFlights(with: profiles.hitter)
         if let latest = latestSwing {
-            latestSwing = SwingBuilder.recomputeFlight(for: latest, profile: profiles.hitter)
+            latestSwing = SwingBuilder.recompute(latest, profile: profiles.hitter)
         }
     }
 }

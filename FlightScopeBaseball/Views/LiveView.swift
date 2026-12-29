@@ -18,6 +18,7 @@ struct LiveView: View {
         ScrollView {
             VStack(spacing: 16) {
                 statusBar
+                missedRead
                 heroCard
                 sessionControls
                 if !sessionSwings.isEmpty {
@@ -45,12 +46,21 @@ struct LiveView: View {
     private var statusBar: some View {
         HStack(spacing: 8) {
             Image(systemName: connection.state.systemImage)
-                .foregroundStyle(connection.state.isConnected ? .green : .secondary)
+                .foregroundStyle(connection.state.isLive ? .green : .secondary)
             Text(connection.state.label).font(.footnote).foregroundStyle(.secondary)
             Spacer()
             if simulator.isRunning {
                 Badge(text: "Demo data", color: .orange)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var missedRead: some View {
+        if let notice = connection.notice {
+            Label(notice, systemImage: "questionmark.circle")
+                .font(.footnote).foregroundStyle(.orange)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -65,6 +75,7 @@ struct LiveView: View {
                     if swing.flight.isHomeRun { Badge(text: "Home Run", color: .yellow) }
                     if swing.flight.isFoul { Badge(text: "Foul", color: .gray) }
                     if swing.source == .simulated { Badge(text: "Simulated", color: .orange) }
+                    if swing.rawReading?.isPreliminary == true { Badge(text: "Quick read", color: .orange) }
                     if swing.source == .manual { Badge(text: "Manual", color: .blue) }
                 }
 
@@ -81,7 +92,7 @@ struct LiveView: View {
                 if let batSpeed = swing.batSpeedMPH {
                     HStack(spacing: 10) {
                         StatTile(label: "Bat Speed", value: batSpeed.formatted(decimals: 1), unit: "mph",
-                                 caption: swing.batSpeedIsReliable ? nil : "unverified — see Setup")
+                                 caption: swing.batSpeedIsReliable ? nil : "rough guide only")
                         if let smash = swing.smashFactor {
                             StatTile(label: "Smash", value: smash.formatted(decimals: 2))
                         }
@@ -129,7 +140,7 @@ struct LiveView: View {
 
     private var chartCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("This Session").font(.headline)
+            Text("Where It Landed").font(.headline)
             SprayChartView(
                 swings: sessionSwings,
                 field: profiles.hitter.field,
@@ -179,15 +190,15 @@ struct LiveView: View {
             Image(systemName: "figure.baseball")
                 .font(.system(size: 44)).foregroundStyle(.secondary)
             Text("No swings yet").font(.headline)
-            Text(connection.state.isConnected
-                 ? "Take a swing — decoded shots will appear here."
-                 : "Connect your Mevo+ in the Device tab, or turn on demo data to try the app out.")
+            Text(connection.state.isLive
+                 ? "Your Mevo+ is ready. Hit a ball and it will show up here."
+                 : "Connect in the Mevo+ tab, or start demo swings to try the app out.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button {
                 simulator.isRunning ? simulator.stop() : simulator.start()
             } label: {
-                Label(simulator.isRunning ? "Stop Demo Data" : "Start Demo Data",
+                Label(simulator.isRunning ? "Stop Demo Swings" : "Start Demo Swings",
                       systemImage: simulator.isRunning ? "stop.circle" : "wand.and.stars")
             }
             .buttonStyle(.bordered)

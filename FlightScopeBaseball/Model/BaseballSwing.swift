@@ -52,7 +52,7 @@ struct BaseballSwing: Identifiable, Codable, Hashable {
         return sf > 0.9 && sf < 1.6
     }
 
-    /// Statcast's definition: exit velocity ≥ 95 mph and launch angle 8–32°.
+    /// Hard contact at a productive angle; see `BarrelClassifier`.
     var isBarrel: Bool {
         BarrelClassifier.isBarrel(exitVelocity: exitVelocityMPH, launchAngle: launchAngleDeg)
     }

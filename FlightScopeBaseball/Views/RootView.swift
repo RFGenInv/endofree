@@ -1,9 +1,17 @@
 import SwiftUI
 
 struct RootView: View {
-    @State private var selection: Tab = .live
+    @State private var selection: Tab = Self.startingTab
 
-    enum Tab: Hashable { case live, spray, sessions, device, setup }
+    private static var startingTab: Tab {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "startTab").flatMap(Tab.init) ?? .live
+        #else
+        .live
+        #endif
+    }
+
+    enum Tab: String { case live, spray, sessions, device, setup }
 
     var body: some View {
         TabView(selection: $selection) {
@@ -20,7 +28,7 @@ struct RootView: View {
                 .tag(Tab.sessions)
 
             NavigationStack { DeviceView() }
-                .tabItem { Label("Device", systemImage: "antenna.radiowaves.left.and.right") }
+                .tabItem { Label("Mevo+", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(Tab.device)
 
             NavigationStack { SetupView() }

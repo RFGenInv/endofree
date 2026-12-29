@@ -17,20 +17,14 @@ struct LaunchMonitorReading: Codable, Hashable {
     /// Total spin, rpm.
     var spinRateRPM: Double?
     /// Spin axis tilt, degrees. Positive tilts the axis to the right, which
-    /// curves the ball right (slice for a golfer, slice/fade for a hitter).
+    /// curves the ball right.
     var spinAxisDeg: Double?
     /// Club head speed, mph. With a bat in the beam this reads as bat speed,
     /// though see `BaseballSwing.batSpeedIsReliable`.
     var clubSpeedMPH: Double?
-    /// Carry distance as computed by the device itself, yards. We recompute
-    /// carry with baseball physics and ignore this, but keep it for diagnostics.
-    var deviceCarryYards: Double?
-
-    /// Anything the decoder recognised but that has no first-class field yet.
-    /// Survives round-trips so an early capture is never lossy.
-    var extras: [String: Double] = [:]
-
-    static let empty = LaunchMonitorReading()
+    /// True when the unit only delivered its quick first look at the ball and
+    /// not the full result, which happens when a net stops it early.
+    var isPreliminary = false
 
     init() {}
 
@@ -46,8 +40,7 @@ struct LaunchMonitorReading: Codable, Hashable {
         spinRateRPM = try container.decodeIfPresent(Double.self, forKey: .spinRateRPM)
         spinAxisDeg = try container.decodeIfPresent(Double.self, forKey: .spinAxisDeg)
         clubSpeedMPH = try container.decodeIfPresent(Double.self, forKey: .clubSpeedMPH)
-        deviceCarryYards = try container.decodeIfPresent(Double.self, forKey: .deviceCarryYards)
-        extras = try container.decodeIfPresent([String: Double].self, forKey: .extras) ?? [:]
+        isPreliminary = try container.decodeIfPresent(Bool.self, forKey: .isPreliminary) ?? false
     }
 
     /// A reading is worth promoting to a swing only if we at least know how

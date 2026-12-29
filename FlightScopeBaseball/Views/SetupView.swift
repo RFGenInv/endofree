@@ -122,12 +122,12 @@ struct SetupView: View {
             } header: {
                 Text("When Spin Isn't Measured")
             } footer: {
-                Text("The Mevo+ only reads spin when it can see the metallic sticker on the ball. Without it, this value is used so distance is still estimated rather than blank.")
+                Text("The Mevo+ often can't measure a baseball's spin. This value fills in so distance can still be estimated.")
             }
 
             Section {
                 NavigationLink { AboutView() } label: {
-                    Label("How this works & limitations", systemImage: "info.circle")
+                    Label("How this works", systemImage: "info.circle")
                 }
             }
         }
@@ -161,32 +161,23 @@ struct SetupView: View {
 struct AboutView: View {
     var body: some View {
         List {
-            Section("The honest part") {
-                Text("FlightScope does not publish a public SDK or Bluetooth specification for the Mevo+. This app cannot be shipped knowing your unit's data format — it has to learn it from your device.")
-                Text("Everything downstream of that is real: once a frame decodes, the exit velocity, spray chart, physics and session history all work. Demo mode and manual entry work with no device at all.")
+            Section("What is measured") {
+                Text("Exit velocity, launch angle and direction come from the Mevo+ radar tracking the ball. They depend on the unit being aimed well and on the distances entered in the Mevo+ tab.")
+                Text("\u{201C}Quick read\u{201D} means the unit only managed a first look at the ball, which is common when a net stops it early.")
             }
-            Section("Getting connected") {
-                Label("Close the official FlightScope app first — a Bluetooth peripheral only talks to one host at a time.", systemImage: "1.circle")
-                Label("Scan and connect on the Device tab.", systemImage: "2.circle")
-                Label("Open the Capture Lab and hit a few balls.", systemImage: "3.circle")
-                Label("Find the frame that only appears on contact, expand it, and look for a number matching your real exit velocity.", systemImage: "4.circle")
-                Label("Enter that offset and type in the Frame Decoder, then use Dry Run to confirm.", systemImage: "5.circle")
-            }
-            Section("Reading baseball numbers off a golf device") {
-                Text("Ball speed becomes exit velocity and vertical launch becomes launch angle — those transfer cleanly, because the radar is measuring the ball either way.")
-                Text("Horizontal launch becomes spray angle, but it is measured against the unit's aim line. Use Aim Calibration so straight balls plot up the middle.")
-                Text("Club speed is reported as bat speed. The unit is looking for a club head, so treat it as indicative; the app flags readings whose smash factor is implausible.")
-                Text("Spin needs the metallic sticker on the ball. Without it, distance uses your assumed backspin.")
-            }
-            Section("Distance model") {
-                Text("Carry is computed here, not taken from the device — a golf launch monitor models a golf ball. This app integrates a baseball trajectory with drag and Magnus lift, using the ball's mass and size, and your elevation, temperature and humidity.")
-                Text("Aerodynamic coefficients are standard empirical fits for a baseball. Expect good relative accuracy; if you can compare against a measured distance, small differences are normal.")
+            Section("What is estimated") {
+                Text("Distance and landing spot are calculated, not measured: the app works out how far a baseball hit that way would fly. The Mevo+ would give a golf ball's distance instead. Treat distances as rough, and best for comparing your own swings.")
+                Text("When you hit into a net, the field shows where the ball would have landed without the net.")
+                Text("Bat speed is a rough guide only. The unit is built to see a golf club.")
             }
             Section("Privacy") {
-                Text("Everything stays on the device. Sessions are a JSON file in the app's own storage, and nothing is uploaded anywhere.")
+                Text("Swings are stored only on this device. Nothing is uploaded.")
+            }
+            Section("Credits") {
+                Text("Mevo+ communication is based on ironsight by Eric Thill (MIT licence). This app is not made or endorsed by FlightScope.")
             }
         }
-        .navigationTitle("About")
+        .navigationTitle("How this works")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

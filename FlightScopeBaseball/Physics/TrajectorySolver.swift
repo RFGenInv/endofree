@@ -16,7 +16,7 @@ enum TrajectorySolver {
         /// Official ball: 5.125 oz, 9.125 in circumference.
         static let massKg = 0.145
         static let radiusM = 0.0369
-        static var areaM2: Double { .pi * radiusM * radiusM }
+        static let areaM2 = Double.pi * radiusM * radiusM
         static let gravity = 9.80665
 
         // Drag is velocity-dependent. A baseball passes through its drag
@@ -68,6 +68,13 @@ enum TrajectorySolver {
         }
     }
 
+    /// The Runge-Kutta weighted average of four slopes: (a + 2b + 2c + d) / 6.
+    private static func blend(_ a: V3, _ b: V3, _ c: V3, _ d: V3) -> V3 {
+        let middle: V3 = (b + c) * 2
+        let ends: V3 = a + d
+        return (ends + middle) * (1.0 / 6.0)
+    }
+
     // MARK: - Solve
 
     static func solve(_ input: Input) -> BattedBallFlight {
@@ -91,7 +98,7 @@ enum TrajectorySolver {
         // hitter's right, so that ω × v̂ lifts the ball. Sidespin sits on -ẑ so
         // that a positive value pushes the ball toward right field.
         let rightOfHeading = V3(x: cos(spray), y: -sin(spray), z: 0)
-        let rpmToRadPerSec = 2 * .pi / 60
+        let rpmToRadPerSec = 2 * Double.pi / 60
         var omega = rightOfHeading * (input.backspinRPM * rpmToRadPerSec)
             + V3(x: 0, y: 0, z: -input.sidespinRPM * rpmToRadPerSec)
 
@@ -167,8 +174,8 @@ enum TrajectorySolver {
             let k4v = acceleration(velocity + k3v * dt, omega: omega)
             let k4x = velocity + k3v * dt
 
-            velocity = velocity + (k1v + k2v * 2 + k3v * 2 + k4v) * (dt / 6)
-            position = position + (k1x + k2x * 2 + k3x * 2 + k4x) * (dt / 6)
+            velocity = velocity + blend(k1v, k2v, k3v, k4v) * dt
+            position = position + blend(k1x, k2x, k3x, k4x) * dt
             omega = omega * exp(-dt / Constants.spinDecayTau)
             t += dt
 
@@ -197,7 +204,9 @@ enum TrajectorySolver {
         let landingY = position.y * mToFt
         let carry = (landingX * landingX + landingY * landingY).squareRoot()
 
-        let isFoul = abs(input.sprayAngleDeg) > 45
+        // A ball that starts fair can curve foul, so judge where it comes down.
+        let landingAngle = atan2(landingX, landingY) * 180 / .pi
+        let isFoul = carry > 1 ? abs(landingAngle) > 45 : abs(input.sprayAngleDeg) > 45
         let isHomeRun = !isFoul && clearsFence(path: path, field: input.field)
 
         return BattedBallFlight(

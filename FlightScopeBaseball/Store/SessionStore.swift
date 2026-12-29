@@ -102,8 +102,8 @@ final class SessionStore: ObservableObject {
     func recomputeAllFlights(with profile: HitterProfile) {
         for sessionIndex in sessions.indices {
             for swingIndex in sessions[sessionIndex].swings.indices {
-                sessions[sessionIndex].swings[swingIndex] = SwingBuilder.recomputeFlight(
-                    for: sessions[sessionIndex].swings[swingIndex], profile: profile
+                sessions[sessionIndex].swings[swingIndex] = SwingBuilder.recompute(
+                    sessions[sessionIndex].swings[swingIndex], profile: profile
                 )
             }
         }
@@ -124,7 +124,7 @@ final class SessionStore: ObservableObject {
         for session in sessions {
             for swing in session.swings {
                 let fields: [String] = [
-                    session.name.replacingOccurrences(of: ",", with: " "),
+                    Self.csvField(session.name),
                     formatter.string(from: swing.timestamp),
                     String(format: "%.1f", swing.exitVelocityMPH),
                     String(format: "%.1f", swing.launchAngleDeg),
@@ -144,6 +144,12 @@ final class SessionStore: ObservableObject {
             }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// Quotes free text, and defuses names a spreadsheet would run as a formula.
+    private static func csvField(_ text: String) -> String {
+        let safe = text.first.map { "=+-@".contains($0) } == true ? "'" + text : text
+        return "\"" + safe.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
     // MARK: - Disk

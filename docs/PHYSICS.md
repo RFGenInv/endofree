@@ -51,7 +51,7 @@ Ball constants: 0.145 kg, 0.0369 m radius (9.125 in circumference).
 ## Calibration
 
 `C_d` low/high, the transition speed and its width were fit by coordinate
-descent against published Statcast carry distances, **under physical bounds** —
+descent against seven approximate carry distances, **under physical bounds** —
 post-crisis `C_d` constrained to 0.30–0.36, pre-crisis to 0.45–0.58, transition
 to 28–40 m/s, width ≥ 3 m/s.
 
@@ -61,7 +61,12 @@ baseball. Since the benchmark distances themselves carry roughly ±15 ft of
 uncertainty, that fit is fitting noise and would extrapolate badly outside the
 benchmark range. The bounded fit is shipped instead.
 
-| Launch conditions | Model | Published | Diff |
+**These reference distances are not measurements.** They are round-number
+estimates of typical carry, written down from general knowledge rather than
+taken from a dataset. The fit makes the model sensible, not verified; replacing
+them with real tracked distances would be the best improvement to make here.
+
+| Launch conditions | Model | Estimate | Diff |
 |---|---:|---:|---:|
 | 103 mph, 27°, 2400 rpm | 397.0 ft | 400 ft | −3.0 |
 | 95 mph, 25°, 2200 rpm | 348.4 ft | 345 ft | +3.4 |
@@ -71,10 +76,9 @@ benchmark range. The bounded fit is shipped instead.
 | 115 mph, 30°, 2600 rpm | 456.0 ft | 470 ft | −14.0 |
 | 80 mph, 25°, 1800 rpm | 260.3 ft | 235 ft | +25.3 |
 
-**RMS error 14.2 ft**, which is within the uncertainty of the reference values.
-Treat distances as good to roughly ±15 ft, and as *relatively* reliable —
-comparing two of your own swings is far more trustworthy than the absolute
-number.
+**RMS difference 14.2 ft** from those estimates. That is agreement with rough
+numbers, not a measured accuracy, so treat distances as ballpark figures and
+use them mainly to compare your own swings.
 
 ## Independent sanity checks
 

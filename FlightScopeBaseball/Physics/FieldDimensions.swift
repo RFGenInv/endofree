@@ -61,7 +61,7 @@ struct FieldDimensions: Codable, Hashable {
         max(leftFieldLine, max(leftCenter, max(centerField, max(rightCenter, rightFieldLine))))
     }
 
-    enum Preset: String, CaseIterable, Identifiable {
+    enum Preset: String, Codable, CaseIterable, Identifiable {
         case littleLeague = "Little League"
         case highSchool = "High School"
         case college = "College"
