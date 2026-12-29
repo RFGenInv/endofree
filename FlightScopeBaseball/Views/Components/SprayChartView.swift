@@ -200,7 +200,7 @@ struct SprayChartView: View {
         guard let onSelect else { return }
         let hits = swings.compactMap { swing -> (BaseballSwing, Double)? in
             let point = layout.point(x: swing.flight.landingX, y: swing.flight.landingY)
-            let distance = hypot(point.x - location.x, point.y - location.y)
+            let distance = Double(hypot(point.x - location.x, point.y - location.y))
             return distance < 22 ? (swing, distance) : nil
         }
         if let closest = hits.min(by: { $0.1 < $1.1 })?.0 { onSelect(closest) }
