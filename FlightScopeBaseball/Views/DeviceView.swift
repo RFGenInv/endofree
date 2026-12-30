@@ -86,7 +86,7 @@ struct DeviceView: View {
                 VStack(alignment: .leading) {
                     Text("Average exit velocity: \(simulator.meanExitVelocity.formatted(decimals: 0)) mph")
                         .font(.caption)
-                    Slider(value: $simulator.meanExitVelocity, in: 50...105)
+                    Slider(value: $simulator.meanExitVelocity, in: 30...105)
                 }
             }
         } header: {

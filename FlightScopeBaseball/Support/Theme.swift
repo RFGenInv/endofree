@@ -11,17 +11,17 @@ enum Theme {
     static let chalk = Color.white.opacity(0.75)
     static let fence = Color(red: 0.85, green: 0.86, blue: 0.88)
 
-    /// Exit-velocity colour ramp: cool for weak contact, hot for hard hit.
-    /// Anchored at 95 mph (Statcast's "hard hit") so the visual break lands on
-    /// a number that actually means something.
-    static func exitVelocityColor(_ mph: Double) -> Color {
+    /// Exit-velocity colour ramp: cool for soft contact, hot for hard. It is
+    /// scaled to the hitter's level, so a hard hit looks hot at any age.
+    static func exitVelocityColor(_ mph: Double, for level: HitterLevel) -> Color {
+        let hard = level.hardHitMPH
         let stops: [(Double, Color)] = [
-            (50,  Color(red: 0.35, green: 0.55, blue: 0.85)),
-            (75,  Color(red: 0.35, green: 0.78, blue: 0.72)),
-            (88,  Color(red: 0.95, green: 0.80, blue: 0.30)),
-            (95,  Color(red: 0.96, green: 0.55, blue: 0.20)),
-            (105, Color(red: 0.90, green: 0.22, blue: 0.20)),
-            (115, Color(red: 0.72, green: 0.10, blue: 0.35))
+            (hard * 0.55, Color(red: 0.35, green: 0.55, blue: 0.85)),
+            (hard * 0.78, Color(red: 0.35, green: 0.78, blue: 0.72)),
+            (hard * 0.92, Color(red: 0.95, green: 0.80, blue: 0.30)),
+            (hard,        Color(red: 0.96, green: 0.55, blue: 0.20)),
+            (hard * 1.10, Color(red: 0.90, green: 0.22, blue: 0.20)),
+            (hard * 1.20, Color(red: 0.72, green: 0.10, blue: 0.35))
         ]
         guard let first = stops.first, let last = stops.last else { return .gray }
         if mph <= first.0 { return first.1 }

@@ -52,11 +52,6 @@ struct BaseballSwing: Identifiable, Codable, Hashable {
         return sf > 0.9 && sf < 1.6
     }
 
-    /// Hard contact at a productive angle; see `BarrelClassifier`.
-    var isBarrel: Bool {
-        BarrelClassifier.isBarrel(exitVelocity: exitVelocityMPH, launchAngle: launchAngleDeg)
-    }
-
     var battedBallType: BattedBallType {
         BattedBallType(launchAngle: launchAngleDeg)
     }
@@ -103,17 +98,5 @@ enum FieldThird: String, Codable, CaseIterable {
         case 15...:    self = .right
         default:       self = .center
         }
-    }
-}
-
-enum BarrelClassifier {
-    /// Statcast barrels start at 98 mph / 26–30° and the window widens with
-    /// speed. This is the widely used simplification of that rule.
-    static func isBarrel(exitVelocity: Double, launchAngle: Double) -> Bool {
-        guard exitVelocity >= 98 else { return false }
-        let widening = (exitVelocity - 98) * 1.0
-        let low = max(8.0, 26 - widening)
-        let high = min(50.0, 30 + widening)
-        return launchAngle >= low && launchAngle <= high
     }
 }

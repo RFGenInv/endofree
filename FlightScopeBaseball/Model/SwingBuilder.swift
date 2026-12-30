@@ -37,7 +37,7 @@ enum SwingBuilder {
             exitVelocityMPH: exitVelocity,
             launchAngleDeg: launch,
             sprayAngleDeg: spray,
-            backspinRPM: measuredSpin?.back ?? profile.assumedBackspinRPM,
+            backspinRPM: measuredSpin?.back ?? profile.assumedBackspin(atExitVelocity: exitVelocity),
             sidespinRPM: measuredSpin?.side ?? 0,
             atmosphere: profile.atmosphere,
             field: profile.field

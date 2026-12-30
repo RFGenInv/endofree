@@ -8,11 +8,12 @@ struct SessionDetailView: View {
     @EnvironmentObject private var profiles: ProfileStore
     @State private var selectedSwing: BaseballSwing?
 
+    private var level: HitterLevel { profiles.hitter.level }
     private var session: Session? { store.sessions.first { $0.id == sessionID } }
 
     var body: some View {
         if let session {
-            let stats = session.stats
+            let stats = session.stats(for: level)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     sprayCard(session)
@@ -40,13 +41,13 @@ struct SessionDetailView: View {
             Text("Spray Chart").font(.headline)
             SprayChartView(
                 swings: session.swings,
-                field: profiles.hitter.field,
+                field: profiles.hitter.field, level: level,
                 highlighted: selectedSwing?.id,
                 showTrajectory: true,
                 onSelect: { selectedSwing = $0 }
             )
             HStack {
-                ExitVelocityLegend()
+                ExitVelocityLegend(level: level)
                 Spacer()
                 Text("Tap a ball for detail").font(.caption2).foregroundStyle(.tertiary)
             }
@@ -65,10 +66,11 @@ struct SessionDetailView: View {
             }
             HStack(spacing: 10) {
                 StatTile(label: "Max EV", value: stats.maxExitVelocity?.formatted(decimals: 1) ?? "—",
-                         unit: "mph", accent: Theme.exitVelocityColor(stats.maxExitVelocity ?? 0))
+                         unit: "mph", accent: Theme.exitVelocityColor(stats.maxExitVelocity ?? 0, for: level))
                 StatTile(label: "Hard Hit", value: stats.hardHitRate?.asPercent ?? "—",
-                         caption: "95+ mph")
-                StatTile(label: "Barrel", value: stats.barrelRate?.asPercent ?? "—")
+                         caption: "\(Int(level.hardHitMPH))+ mph")
+                StatTile(label: "Great Hits", value: stats.greatHitRate?.asPercent ?? "—",
+                         caption: "hard, 10–30°")
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Batted Ball Mix").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -88,8 +90,9 @@ struct SessionDetailView: View {
             Text("Exit Velocity vs Launch Angle").font(.headline)
             Chart {
                 RectangleMark(
-                    xStart: .value("EV", 98), xEnd: .value("EV", 125),
-                    yStart: .value("LA", 8), yEnd: .value("LA", 50)
+                    xStart: .value("EV", level.hardHitMPH), xEnd: .value("EV", level.hardHitMPH * 1.3),
+                    yStart: .value("LA", HitterLevel.goodLaunch.lowerBound),
+                    yEnd: .value("LA", HitterLevel.goodLaunch.upperBound)
                 )
                 .foregroundStyle(.red.opacity(0.07))
 
@@ -98,14 +101,14 @@ struct SessionDetailView: View {
                         x: .value("Exit Velocity", swing.exitVelocityMPH),
                         y: .value("Launch Angle", swing.launchAngleDeg)
                     )
-                    .foregroundStyle(Theme.exitVelocityColor(swing.exitVelocityMPH))
-                    .symbolSize(swing.isBarrel ? 90 : 45)
+                    .foregroundStyle(Theme.exitVelocityColor(swing.exitVelocityMPH, for: level))
+                    .symbolSize(level.isGreatHit(swing) ? 90 : 45)
                 }
             }
             .chartXAxisLabel("Exit velocity (mph)")
             .chartYAxisLabel("Launch angle (°)")
             .frame(height: 220)
-            Text("Shaded area is the barrel zone — hard contact at a productive angle.")
+            Text("The shaded box is a great hit: hard, and at a good angle.")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
         .padding()
@@ -121,9 +124,9 @@ struct SessionDetailView: View {
                         x: .value("Swing", index + 1),
                         y: .value("Exit Velocity", swing.exitVelocityMPH)
                     )
-                    .foregroundStyle(Theme.exitVelocityColor(swing.exitVelocityMPH))
+                    .foregroundStyle(Theme.exitVelocityColor(swing.exitVelocityMPH, for: level))
                 }
-                if let average = session.stats.avgExitVelocity {
+                if let average = session.stats(for: level).avgExitVelocity {
                     RuleMark(y: .value("Average", average))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .foregroundStyle(.secondary)
@@ -148,7 +151,7 @@ struct SessionDetailView: View {
                         Text("\(index + 1)")
                             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             .frame(width: 24, alignment: .trailing)
-                        Circle().fill(Theme.exitVelocityColor(swing.exitVelocityMPH))
+                        Circle().fill(Theme.exitVelocityColor(swing.exitVelocityMPH, for: level))
                             .frame(width: 10, height: 10)
                         Text("\(swing.exitVelocityMPH.formatted(decimals: 1)) mph")
                             .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -179,21 +182,23 @@ struct SwingDetailSheet: View {
     @EnvironmentObject private var profiles: ProfileStore
     @Environment(\.dismiss) private var dismiss
 
+    private var level: HitterLevel { profiles.hitter.level }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    HeroMetric(value: swing.exitVelocityMPH, label: "Exit Velocity", unit: "mph")
+                    HeroMetric(value: swing.exitVelocityMPH, label: "Exit Velocity", unit: "mph", level: level)
 
                     HStack(spacing: 8) {
-                        if swing.isBarrel { Badge(text: "Barrel", color: .red) }
+                        if level.isGreatHit(swing) { Badge(text: "Great hit", color: .red) }
                         if swing.flight.isHomeRun { Badge(text: "Home Run", color: .yellow) }
                         if swing.flight.isFoul { Badge(text: "Foul", color: .gray) }
                         Badge(text: swing.battedBallType.rawValue,
                               color: Theme.color(for: swing.battedBallType))
                     }
 
-                    SprayChartView(swings: [swing], field: profiles.hitter.field,
+                    SprayChartView(swings: [swing], field: profiles.hitter.field, level: level,
                                    highlighted: swing.id, showTrajectory: true)
 
                     Grid(horizontalSpacing: 10, verticalSpacing: 10) {

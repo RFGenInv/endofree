@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SessionsView: View {
     @EnvironmentObject private var store: SessionStore
+    @EnvironmentObject private var profiles: ProfileStore
     @State private var exportDocument: CSVDocument?
     @State private var isExporting = false
 
@@ -17,7 +18,7 @@ struct SessionsView: View {
             }
             ForEach(store.sortedSessions) { session in
                 NavigationLink(value: session.id) {
-                    SessionRow(session: session)
+                    SessionRow(session: session, level: profiles.hitter.level)
                 }
             }
             .onDelete(perform: delete)
@@ -31,7 +32,7 @@ struct SessionsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    exportDocument = CSVDocument(text: store.exportCSV(for: store.sortedSessions))
+                    exportDocument = CSVDocument(text: store.exportCSV(for: store.sortedSessions, level: profiles.hitter.level))
                     isExporting = true
                 } label: {
                     Image(systemName: "square.and.arrow.up")
@@ -54,9 +55,10 @@ struct SessionsView: View {
 
 struct SessionRow: View {
     let session: Session
+    let level: HitterLevel
 
     var body: some View {
-        let stats = session.stats
+        let stats = session.stats(for: level)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(session.name).font(.headline)

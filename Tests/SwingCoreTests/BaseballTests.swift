@@ -2,6 +2,13 @@ import XCTest
 @testable import SwingCore
 
 final class BaseballTests: XCTestCase {
+    private static let adult: HitterProfile = {
+        var profile = HitterProfile()
+        profile.level = .adult
+        profile.fieldPreset = .mlb
+        return profile
+    }()
+
     private func reading(_ speed: Double, _ launch: Double, _ spray: Double = 0) -> LaunchMonitorReading {
         var reading = LaunchMonitorReading()
         reading.ballSpeedMPH = speed
@@ -11,7 +18,7 @@ final class BaseballTests: XCTestCase {
     }
 
     private func swing(_ speed: Double, _ launch: Double, _ spray: Double = 0,
-                       _ profile: HitterProfile = HitterProfile()) -> BaseballSwing {
+                       _ profile: HitterProfile = BaseballTests.adult) -> BaseballSwing {
         SwingBuilder.makeSwing(from: reading(speed, launch, spray), profile: profile)!
     }
 
@@ -28,7 +35,7 @@ final class BaseballTests: XCTestCase {
     }
 
     func testThinAirCarriesFurther() {
-        var denver = HitterProfile()
+        var denver = Self.adult
         denver.atmosphere.altitudeFeet = 5280
         XCTAssertGreaterThan(swing(100, 28, 0, denver).flight.carryFeet, swing(100, 28).flight.carryFeet + 15)
     }
@@ -38,6 +45,18 @@ final class BaseballTests: XCTestCase {
         XCTAssertFalse(swing(110, 5).flight.isHomeRun)
         XCTAssertTrue(swing(95, 25, 60).flight.isFoul)
         XCTAssertFalse(swing(110, 28, 60).flight.isHomeRun)
+    }
+
+    func testAnEightYearOldsHitsAreJudgedFairly() {
+        let kid = HitterProfile()
+        let solid = swing(52, 18, 0, kid)
+        XCTAssertTrue(kid.level.isGreatHit(solid))
+        XCTAssertFalse(HitterLevel.adult.isHardHit(solid))
+        // Out of the infield, well short of a 200 ft fence.
+        XCTAssertGreaterThan(solid.flight.carryFeet, 90)
+        XCTAssertLessThan(solid.flight.carryFeet, 150)
+        XCTAssertFalse(solid.flight.isHomeRun)
+        XCTAssertEqual(SessionStats(swings: [solid, swing(35, 5, 0, kid)], level: kid.level).hardHitRate, 0.5)
     }
 
     func testChangingTheAimMovesBallsAlreadyHit() {

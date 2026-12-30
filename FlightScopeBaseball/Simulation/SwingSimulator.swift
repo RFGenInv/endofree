@@ -12,7 +12,7 @@ import Combine
 @MainActor
 final class SwingSimulator: ObservableObject {
     @Published var isRunning = false
-    @Published var meanExitVelocity: Double = 88
+    @Published var meanExitVelocity: Double = 45
     @Published var intervalSeconds: Double = 4
 
     let readings = PassthroughSubject<LaunchMonitorReading, Never>()
@@ -45,14 +45,14 @@ final class SwingSimulator: ObservableObject {
         }
     }
 
-    static func randomReading(meanExitVelocity: Double = 88) -> LaunchMonitorReading {
-        let exitVelocity = max(35, gaussian(mean: meanExitVelocity, sd: 9))
+    static func randomReading(meanExitVelocity: Double) -> LaunchMonitorReading {
+        let exitVelocity = max(15, gaussian(mean: meanExitVelocity, sd: meanExitVelocity * 0.1))
         // Better contact tends to come off at a useful angle; weak contact is
         // scattered. Tying the spread to speed keeps the pairing realistic.
-        let quality = (exitVelocity - meanExitVelocity) / 12
+        let quality = (exitVelocity - meanExitVelocity) / (meanExitVelocity * 0.14)
         let launch = gaussian(mean: 14 + quality * 4, sd: 14)
         let spray = gaussian(mean: -6, sd: 18)
-        let backspin = max(200, gaussian(mean: 2100, sd: 700))
+        let backspin = max(200, gaussian(mean: 2100 * min(1, exitVelocity / 90), sd: 300))
         let axis = gaussian(mean: 0, sd: 20)
         // Smash factor for a bat sits a bit above 1.
         let batSpeed = exitVelocity / max(1.05, gaussian(mean: 1.22, sd: 0.06))

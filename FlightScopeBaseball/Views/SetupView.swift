@@ -13,6 +13,18 @@ struct SetupView: View {
                     ForEach(Handedness.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Picker("Age", selection: Binding(
+                    get: { profiles.hitter.level },
+                    set: { value in
+                        model.applyProfileChange {
+                            $0.level = value
+                            $0.fieldPreset = value.usualField
+                        }
+                    }
+                )) {
+                    ForEach(HitterLevel.allCases) { Text($0.rawValue).tag($0) }
+                }
+                LabeledContent("Counts as a hard hit", value: "\(Int(profiles.hitter.level.hardHitMPH))+ mph")
             }
 
             Section {
@@ -122,7 +134,7 @@ struct SetupView: View {
             } header: {
                 Text("When Spin Isn't Measured")
             } footer: {
-                Text("The Mevo+ often can't measure a baseball's spin. This value fills in so distance can still be estimated.")
+                Text("The Mevo+ often can't measure a baseball's spin. This value, for a 90 mph hit, fills in so distance can still be estimated. Slower hits are given less.")
             }
 
             Section {

@@ -11,8 +11,9 @@ struct LiveView: View {
 
     @State private var showManualEntry = false
 
+    private var level: HitterLevel { profiles.hitter.level }
     private var sessionSwings: [BaseballSwing] { store.activeSession?.swings ?? [] }
-    private var stats: SessionStats { SessionStats(swings: sessionSwings) }
+    private var stats: SessionStats { SessionStats(swings: sessionSwings, level: level) }
 
     var body: some View {
         ScrollView {
@@ -67,11 +68,11 @@ struct LiveView: View {
     private var heroCard: some View {
         VStack(spacing: 14) {
             HeroMetric(value: model.latestSwing?.exitVelocityMPH,
-                       label: "Exit Velocity", unit: "mph")
+                       label: "Exit Velocity", unit: "mph", level: level)
 
             if let swing = model.latestSwing {
                 HStack(spacing: 10) {
-                    if swing.isBarrel { Badge(text: "Barrel", color: .red) }
+                    if level.isGreatHit(swing) { Badge(text: "Great hit", color: .red) }
                     if swing.flight.isHomeRun { Badge(text: "Home Run", color: .yellow) }
                     if swing.flight.isFoul { Badge(text: "Foul", color: .gray) }
                     if swing.source == .simulated { Badge(text: "Simulated", color: .orange) }
@@ -144,10 +145,11 @@ struct LiveView: View {
             SprayChartView(
                 swings: sessionSwings,
                 field: profiles.hitter.field,
+                level: level,
                 highlighted: model.latestSwing?.id,
                 showTrajectory: true
             )
-            ExitVelocityLegend()
+            ExitVelocityLegend(level: level)
         }
         .padding()
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
@@ -161,13 +163,13 @@ struct LiveView: View {
                          value: stats.avgExitVelocity?.formatted(decimals: 1) ?? "—", unit: "mph")
                 StatTile(label: "Max EV",
                          value: stats.maxExitVelocity?.formatted(decimals: 1) ?? "—", unit: "mph",
-                         accent: Theme.exitVelocityColor(stats.maxExitVelocity ?? 0))
+                         accent: Theme.exitVelocityColor(stats.maxExitVelocity ?? 0, for: level))
             }
             HStack(spacing: 10) {
                 StatTile(label: "Avg LA",
                          value: stats.avgLaunchAngle?.formatted(decimals: 1) ?? "—", unit: "°")
                 StatTile(label: "Hard Hit", value: stats.hardHitRate?.asPercent ?? "—",
-                         caption: "95+ mph")
+                         caption: "\(Int(level.hardHitMPH))+ mph")
                 StatTile(label: "Max Dist",
                          value: stats.maxDistance?.formatted(decimals: 0) ?? "—", unit: "ft")
             }
@@ -212,7 +214,7 @@ struct ManualEntrySheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var exitVelocity: Double = 90
+    @State private var exitVelocity: Double = 45
     @State private var launchAngle: Double = 18
     @State private var sprayAngle: Double = 0
 
@@ -220,7 +222,7 @@ struct ManualEntrySheet: View {
         NavigationStack {
             Form {
                 Section("Exit Velocity") {
-                    slider(value: $exitVelocity, range: 30...125, unit: "mph", decimals: 1)
+                    slider(value: $exitVelocity, range: 15...125, unit: "mph", decimals: 1)
                 }
                 Section("Launch Angle") {
                     slider(value: $launchAngle, range: -30...60, unit: "°", decimals: 1)

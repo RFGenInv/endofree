@@ -9,6 +9,7 @@ import SwiftUI
 struct SprayChartView: View {
     let swings: [BaseballSwing]
     let field: FieldDimensions
+    let level: HitterLevel
     var highlighted: BaseballSwing.ID?
     var showTrajectory: Bool = false
     var onSelect: ((BaseballSwing) -> Void)?
@@ -108,8 +109,9 @@ struct SprayChartView: View {
         diamond.closeSubpath()
         context.stroke(diamond, with: .color(Theme.chalk), lineWidth: 1.5)
 
-        // Distance rings every 100 ft, labelled up the center-field line.
-        for distance in stride(from: 100.0, through: maxRange, by: 100.0) {
+        // Distance rings, labelled in feet up the center-field line.
+        let ringSpacing = maxRange < 300 ? 50.0 : 100.0
+        for distance in stride(from: ringSpacing, through: maxRange, by: ringSpacing) {
             var ring = Path()
             for (index, angle) in stride(from: -45.0, through: 45.0, by: 2.0).enumerated() {
                 let point = layout.point(distance: distance, angleDeg: angle)
@@ -165,7 +167,7 @@ struct SprayChartView: View {
                 let viewPoint = layout.point(x: point.x, y: point.y)
                 index == 0 ? path.move(to: viewPoint) : path.addLine(to: viewPoint)
             }
-            context.stroke(path, with: .color(Theme.exitVelocityColor(swing.exitVelocityMPH)),
+            context.stroke(path, with: .color(Theme.exitVelocityColor(swing.exitVelocityMPH, for: level)),
                            style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 3]))
         }
     }
@@ -175,7 +177,7 @@ struct SprayChartView: View {
             let point = layout.point(x: swing.flight.landingX, y: swing.flight.landingY)
             let isHighlighted = swing.id == highlighted
             let radius: Double = isHighlighted ? 7 : 4.5
-            let color = Theme.exitVelocityColor(swing.exitVelocityMPH)
+            let color = Theme.exitVelocityColor(swing.exitVelocityMPH, for: level)
             let rect = CGRect(x: point.x - radius, y: point.y - radius,
                               width: radius * 2, height: radius * 2)
 
@@ -209,16 +211,18 @@ struct SprayChartView: View {
 
 /// Legend for the exit-velocity colour ramp.
 struct ExitVelocityLegend: View {
+    let level: HitterLevel
+
     var body: some View {
         HStack(spacing: 8) {
-            Text("60").font(.caption2).foregroundStyle(.secondary)
+            Text("\(Int(level.hardHitMPH * 0.55)) mph").font(.caption2).foregroundStyle(.secondary)
             LinearGradient(
-                colors: [60, 75, 88, 95, 105, 112].map { Theme.exitVelocityColor(Double($0)) },
+                colors: [0.55, 0.78, 0.92, 1, 1.1, 1.2].map { Theme.exitVelocityColor(level.hardHitMPH * $0, for: level) },
                 startPoint: .leading, endPoint: .trailing
             )
             .frame(height: 6)
             .clipShape(Capsule())
-            Text("110+").font(.caption2).foregroundStyle(.secondary)
+            Text("\(Int(level.hardHitMPH * 1.2))+").font(.caption2).foregroundStyle(.secondary)
         }
     }
 }

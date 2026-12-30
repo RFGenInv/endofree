@@ -11,7 +11,7 @@ struct Session: Identifiable, Codable, Hashable {
 
     var isActive: Bool { endedAt == nil }
 
-    var stats: SessionStats { SessionStats(swings: swings) }
+    func stats(for level: HitterLevel) -> SessionStats { SessionStats(swings: swings, level: level) }
 
     static func defaultName(for date: Date = Date()) -> String {
         let formatter = DateFormatter()
@@ -24,6 +24,7 @@ struct Session: Identifiable, Codable, Hashable {
 /// enough (a few hundred swings) that caching would cost more than it saves.
 struct SessionStats {
     let swings: [BaseballSwing]
+    let level: HitterLevel
 
     var count: Int { swings.count }
 
@@ -34,15 +35,15 @@ struct SessionStats {
     var maxDistance: Double? { swings.map(\.flight.carryFeet).max() }
     var avgBatSpeed: Double? { average(swings.compactMap(\.batSpeedMPH)) }
 
-    /// Statcast's "hard hit" line: 95 mph or better.
+    /// Share of balls at or above the level's hard-hit speed.
     var hardHitRate: Double? {
         guard !swings.isEmpty else { return nil }
-        return Double(swings.filter { $0.exitVelocityMPH >= 95 }.count) / Double(count)
+        return Double(swings.filter(level.isHardHit).count) / Double(count)
     }
 
-    var barrelRate: Double? {
+    var greatHitRate: Double? {
         guard !swings.isEmpty else { return nil }
-        return Double(swings.filter(\.isBarrel).count) / Double(count)
+        return Double(swings.filter(level.isGreatHit).count) / Double(count)
     }
 
     /// The top 50% of exit velocities, which is a more stable measure of a

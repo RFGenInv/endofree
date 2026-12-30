@@ -38,6 +38,7 @@ struct HeroMetric: View {
     let value: Double?
     let label: String
     let unit: String
+    let level: HitterLevel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,7 +49,7 @@ struct HeroMetric: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value.map { $0.formatted(decimals: 1) } ?? "—")
                     .font(.system(size: 88, weight: .heavy, design: .rounded))
-                    .foregroundStyle(value.map { Theme.exitVelocityColor($0) } ?? .secondary)
+                    .foregroundStyle(value.map { Theme.exitVelocityColor($0, for: level) } ?? .secondary)
                     .contentTransition(.numericText())
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
@@ -102,7 +103,7 @@ struct ShareBar: View {
     }
 }
 
-/// Small badge, e.g. "BARREL" or "HOME RUN".
+/// Small badge, e.g. "GREAT HIT" or "HOME RUN".
 struct Badge: View {
     let text: String
     var color: Color = .accentColor

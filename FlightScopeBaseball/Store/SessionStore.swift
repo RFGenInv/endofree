@@ -116,10 +116,10 @@ final class SessionStore: ObservableObject {
 
     // MARK: - Export
 
-    func exportCSV(for sessions: [Session]) -> String {
+    func exportCSV(for sessions: [Session], level: HitterLevel) -> String {
         var lines = ["session,timestamp,exit_velocity_mph,launch_angle_deg,spray_angle_deg,"
                    + "bat_speed_mph,backspin_rpm,sidespin_rpm,carry_ft,apex_ft,hang_time_s,"
-                   + "batted_ball_type,field,barrel,source"]
+                   + "batted_ball_type,field,great_hit,source"]
         let formatter = ISO8601DateFormatter()
         for session in sessions {
             for swing in session.swings {
@@ -137,7 +137,7 @@ final class SessionStore: ObservableObject {
                     String(format: "%.2f", swing.flight.hangTimeSeconds),
                     swing.battedBallType.rawValue,
                     swing.field.rawValue,
-                    swing.isBarrel ? "yes" : "no",
+                    level.isGreatHit(swing) ? "yes" : "no",
                     swing.source.rawValue
                 ]
                 lines.append(fields.joined(separator: ","))

@@ -71,7 +71,7 @@ struct SprayView: View {
         return result
     }
 
-    private var stats: SessionStats { SessionStats(swings: swings) }
+    private var stats: SessionStats { SessionStats(swings: swings, level: profiles.hitter.level) }
 
     var body: some View {
         ScrollView {
@@ -84,12 +84,13 @@ struct SprayView: View {
                 SprayChartView(
                     swings: swings,
                     field: profiles.hitter.field,
+                    level: profiles.hitter.level,
                     highlighted: selectedSwing?.id,
                     showTrajectory: true,
                     onSelect: { selectedSwing = $0 }
                 )
 
-                ExitVelocityLegend()
+                ExitVelocityLegend(level: profiles.hitter.level)
 
                 filters
 
